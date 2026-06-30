@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 import '../../features/updates/data/updates_repository.dart';
 import 'app_card.dart';
 
@@ -12,9 +13,9 @@ class NotificationButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final updatesAsync = ref.watch(teacherUpdatesProvider);
-    final count = updatesAsync.maybeWhen(
-      data: (list) => list.length,
-      orElse: () => 0,
+    final hasUnread = updatesAsync.maybeWhen(
+      data: (list) => list.isNotEmpty,
+      orElse: () => false,
     );
 
     return Material(
@@ -23,25 +24,36 @@ class NotificationButton extends ConsumerWidget {
         onTap: () => _showNotifications(context, ref),
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          padding: const EdgeInsets.all(9),
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
-            boxShadow: AppColors.cardShadow(opacity: 0.04),
+            boxShadow: AppColors.cardShadow(opacity: 0.06),
           ),
-          child: Badge(
-            isLabelVisible: count > 0,
-            label: Text(
-              count > 9 ? '9+' : '$count',
-              style: const TextStyle(fontSize: 10),
-            ),
-            backgroundColor: AppColors.accent,
-            child: const Icon(
-              Icons.notifications_outlined,
-              size: 22,
-              color: AppColors.primary,
-            ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Icon(
+                Icons.notifications_outlined,
+                size: 20,
+                color: AppColors.textPrimary,
+              ),
+              if (hasUnread)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: AppColors.error,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.background, width: 2),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -90,13 +102,9 @@ class _NotificationsSheet extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
             child: Row(
               children: [
-                const Text(
+                Text(
                   'Notifications',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: AppTheme.spaceGrotesk(fontSize: 18),
                 ),
                 const Spacer(),
                 IconButton(
@@ -116,38 +124,35 @@ class _NotificationsSheet extends ConsumerWidget {
                   child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               ),
-              error: (_, __) => const Padding(
-                padding: EdgeInsets.all(24),
+              error: (_, __) => Padding(
+                padding: const EdgeInsets.all(24),
                 child: Text(
                   'Could not load notifications',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: AppTheme.inter(color: AppColors.textSecondary),
                 ),
               ),
               data: (updates) {
                 if (updates.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(32),
+                  return Padding(
+                    padding: const EdgeInsets.all(32),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.notifications_none_outlined,
                           size: 48,
                           color: AppColors.textTertiary,
                         ),
-                        SizedBox(height: 12),
+                        const SizedBox(height: 12),
                         Text(
                           'No notifications yet',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTheme.inter(fontWeight: FontWeight.w600),
                         ),
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
                         Text(
                           'Teacher announcements will appear here',
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: AppTheme.inter(
                             fontSize: 13,
                             color: AppColors.textSecondary,
                           ),
@@ -173,7 +178,7 @@ class _NotificationsSheet extends ConsumerWidget {
                             children: [
                               Text(
                                 update.courseCode,
-                                style: const TextStyle(
+                                style: AppTheme.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accent,
@@ -182,7 +187,7 @@ class _NotificationsSheet extends ConsumerWidget {
                               const Spacer(),
                               Text(
                                 DateFormat('MMM d').format(update.postedAt),
-                                style: const TextStyle(
+                                style: AppTheme.inter(
                                   fontSize: 11,
                                   color: AppColors.textTertiary,
                                 ),
@@ -192,7 +197,7 @@ class _NotificationsSheet extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Text(
                             update.title,
-                            style: const TextStyle(
+                            style: AppTheme.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -200,7 +205,7 @@ class _NotificationsSheet extends ConsumerWidget {
                           const SizedBox(height: 4),
                           Text(
                             update.message,
-                            style: const TextStyle(
+                            style: AppTheme.inter(
                               fontSize: 13,
                               color: AppColors.textSecondary,
                               height: 1.4,
@@ -209,9 +214,9 @@ class _NotificationsSheet extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Text(
                             update.teacherName,
-                            style: TextStyle(
+                            style: AppTheme.inter(
                               fontSize: 11,
-                              color: AppColors.primary.withOpacity(0.8),
+                              color: AppColors.primary,
                             ),
                           ),
                         ],

@@ -6,11 +6,41 @@ import 'app_colors.dart';
 class AppTheme {
   AppTheme._();
 
+  static TextStyle inter({
+    double fontSize = 14,
+    FontWeight fontWeight = FontWeight.w400,
+    Color color = AppColors.textPrimary,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing,
+      );
+
+  static TextStyle spaceGrotesk({
+    double fontSize = 16,
+    FontWeight fontWeight = FontWeight.w700,
+    Color color = AppColors.textPrimary,
+    double? height,
+    double? letterSpacing,
+  }) =>
+      GoogleFonts.plusJakartaSans(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: height,
+        letterSpacing: letterSpacing ?? -0.3,
+      );
+
   static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.light(
+      colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         secondary: AppColors.secondary,
         surface: AppColors.surface,
@@ -27,12 +57,7 @@ class AppTheme {
         centerTitle: false,
         titleSpacing: 20,
         toolbarHeight: 56,
-        titleTextStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
-          letterSpacing: -0.4,
-        ),
+        titleTextStyle: spaceGrotesk(fontSize: 18),
       ),
       cardTheme: CardTheme(
         color: AppColors.surface,
@@ -56,11 +81,11 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        labelStyle: const TextStyle(
+        labelStyle: inter(
           color: AppColors.textSecondary,
           fontWeight: FontWeight.w500,
         ),
-        hintStyle: const TextStyle(color: AppColors.textTertiary),
+        hintStyle: inter(color: AppColors.textTertiary),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -69,10 +94,7 @@ class AppTheme {
           elevation: 0,
           minimumSize: const Size(double.infinity, 50),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
-          ),
+          textStyle: inter(fontWeight: FontWeight.w600, fontSize: 15),
         ),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.divider, space: 1),

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/user_model.dart';
+import '../../../core/providers/portal_refresh.dart';
 import '../data/auth_repository.dart';
 
 enum AuthStatus { initial, authenticated, unauthenticated }
@@ -38,9 +39,10 @@ class AuthState {
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._repository) : super(const AuthState());
+  AuthNotifier(this._repository, this._ref) : super(const AuthState());
 
   final AuthRepository _repository;
+  final Ref _ref;
 
   Future<void> checkAuthStatus() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -52,19 +54,25 @@ class AuthNotifier extends StateNotifier<AuthState> {
           user: user,
           isLoading: false,
         );
-      } else {
+      } else if (state.status != AuthStatus.authenticated) {
         state = state.copyWith(
           status: AuthStatus.unauthenticated,
           isLoading: false,
           clearUser: true,
         );
+      } else {
+        state = state.copyWith(isLoading: false);
       }
     } catch (_) {
-      state = state.copyWith(
-        status: AuthStatus.unauthenticated,
-        isLoading: false,
-        clearUser: true,
-      );
+      if (state.status != AuthStatus.authenticated) {
+        state = state.copyWith(
+          status: AuthStatus.unauthenticated,
+          isLoading: false,
+          clearUser: true,
+        );
+      } else {
+        state = state.copyWith(isLoading: false);
+      }
     }
   }
 
@@ -72,6 +80,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final response = await _repository.login(email: email, password: password);
+      refreshPortalData(_ref.invalidate);
       state = state.copyWith(
         status: AuthStatus.authenticated,
         user: response.user,
@@ -88,15 +97,15 @@ class AuthNotifier extends StateNotifier<AuthState> {
   }
 
   Future<void> logout({bool silent = false}) async {
-    await _repository.logout();
     state = AuthState(
       status: AuthStatus.unauthenticated,
       isLoading: false,
       error: silent ? null : state.error,
     );
+    await _repository.logout();
   }
 }
 
 final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
-  return AuthNotifier(ref.watch(authRepositoryProvider));
+  return AuthNotifier(ref.watch(authRepositoryProvider), ref);
 });

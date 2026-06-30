@@ -1,4 +1,4 @@
-package com.example.fyp_student_app
+package com.campusflow.student
 
 import io.flutter.embedding.android.FlutterActivity
 

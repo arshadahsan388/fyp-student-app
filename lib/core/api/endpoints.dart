@@ -20,6 +20,8 @@ class ApiEndpoints {
   static String courseGrades(String courseId) =>
       '/student-portal/courses/$courseId/grades';
 
+  static const String grades = '/student-portal/grades';
+
   static const String assignments = '/student-portal/assignments';
   static String assignmentDetail(String id) => '/student-portal/assignments/$id';
   static const String teacherUpdates = '/student-portal/announcements';

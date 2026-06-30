@@ -45,7 +45,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Password changed successfully'),
+            content: Text('Password updated. Aap logged in hain.'),
             backgroundColor: AppColors.success,
           ),
         );
@@ -87,7 +87,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Enter your current password and choose a new secure password.',
+                'Current password enter karein aur kam az kam 5 characters ka naya password choose karein.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary),
               ),
@@ -126,8 +126,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 ),
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Enter new password';
-                  if (v.length < 6) {
-                    return 'Password must be at least 6 characters';
+                  if (v.length < 5) {
+                    return 'Password must be at least 5 characters';
+                  }
+                  if (v == _currentController.text) {
+                    return 'New password must be different';
                   }
                   return null;
                 },

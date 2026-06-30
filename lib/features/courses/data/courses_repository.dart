@@ -37,28 +37,34 @@ class CoursesRepository {
       return detail;
     }
 
-    final courses = await getCourses();
-    final course = courses.firstWhere(
-      (c) => c.id == courseAssignmentId,
-      orElse: () => throw Exception('Course not found'),
-    );
+    try {
+      final courses = await getCourses();
+      final course = courses.firstWhere(
+        (c) => c.id == courseAssignmentId,
+        orElse: () => throw Exception('Course not found'),
+      );
 
-    final attendanceResponse = await _dio.get(
-      ApiEndpoints.courseAttendance(courseAssignmentId),
-    );
-    final gradesResponse = await _dio.get(
-      ApiEndpoints.courseGrades(courseAssignmentId),
-    );
+      final results = await Future.wait([
+        _dio.get(ApiEndpoints.courseAttendance(courseAssignmentId)),
+        _dio.get(ApiEndpoints.courseGrades(courseAssignmentId)),
+      ]);
 
-    return CourseDetail(
-      course: course,
-      attendance: ApiResponse.list(attendanceResponse.data)
-          .map((e) => AttendanceRecord.fromJson(e as Map<String, dynamic>))
-          .toList(),
-      grades: ApiResponse.list(gradesResponse.data)
-          .map((e) => GradeRecord.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+      return CourseDetail(
+        course: course,
+        attendance: ApiResponse.list(results[0].data)
+            .map((e) => AttendanceRecord.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        grades: ApiResponse.list(results[1].data)
+            .map((e) => GradeRecord.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw Exception(data['message'].toString());
+      }
+      rethrow;
+    }
   }
 }
 

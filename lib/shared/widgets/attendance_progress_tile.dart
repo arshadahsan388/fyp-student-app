@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/course_model.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_theme.dart';
 
 class AttendanceProgressTile extends StatelessWidget {
   const AttendanceProgressTile({
@@ -19,63 +20,69 @@ class AttendanceProgressTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final pct = course.attendancePercentage;
     final color = AppColors.attendanceColor(pct);
+    final badgeBg = AppColors.attendanceBadgeBg(pct);
+    final detail = course.totalClasses > 0
+        ? '${course.presentClasses}/${course.totalClasses} classes attended'
+        : 'Attendance from LMS';
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
-          child: Column(
+          padding: EdgeInsets.symmetric(vertical: 10),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  _MiniRing(percentage: pct, color: color),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          course.code,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.secondary,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          course.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
+              _AttendanceRing(percentage: pct, color: color),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      course.code,
+                      style: AppTheme.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '${pct.toStringAsFixed(0)}%',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: color,
+                    const SizedBox(height: 2),
+                    Text(
+                      course.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTheme.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      style: AppTheme.inter(
+                        fontSize: 10,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              if (!isLast) ...[
-                const SizedBox(height: 14),
-                Divider(height: 1, color: AppColors.divider.withOpacity(0.7)),
-              ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  '${pct.toStringAsFixed(0)}%',
+                  style: AppTheme.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -84,8 +91,8 @@ class AttendanceProgressTile extends StatelessWidget {
   }
 }
 
-class _MiniRing extends StatelessWidget {
-  const _MiniRing({required this.percentage, required this.color});
+class _AttendanceRing extends StatelessWidget {
+  const _AttendanceRing({required this.percentage, required this.color});
 
   final double percentage;
   final Color color;
@@ -93,20 +100,27 @@ class _MiniRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 42,
-      height: 42,
+      width: 44,
+      height: 44,
       child: Stack(
         alignment: Alignment.center,
         children: [
           SizedBox(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             child: CircularProgressIndicator(
-              value: percentage / 100,
-              strokeWidth: 3.5,
-              backgroundColor: color.withOpacity(0.15),
+              value: (percentage / 100).clamp(0.0, 1.0),
+              strokeWidth: 4,
+              backgroundColor: AppColors.surfaceMuted,
               valueColor: AlwaysStoppedAnimation<Color>(color),
               strokeCap: StrokeCap.round,
+            ),
+          ),
+          Text(
+            '${percentage.toStringAsFixed(0)}%',
+            style: AppTheme.inter(
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

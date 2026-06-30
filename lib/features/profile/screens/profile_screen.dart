@@ -196,7 +196,6 @@ class ProfileScreen extends ConsumerWidget {
                         );
                         if (confirm == true) {
                           await ref.read(authProvider.notifier).logout();
-                          if (context.mounted) context.go('/login');
                         }
                       },
                     ),

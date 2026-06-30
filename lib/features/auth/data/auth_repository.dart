@@ -31,18 +31,40 @@ class AuthRepository {
       throw Exception('Invalid email or password. Use demo credentials.');
     }
 
-    final response = await _dio.post(
-      ApiEndpoints.login,
-      data: {'email': email.trim().toLowerCase(), 'password': password},
-    );
-    final auth = AuthResponse.fromJson(
-      ApiResponse.asMap(response.data),
-    );
-    if (auth.token.isEmpty) {
-      throw Exception('Login failed: no token received.');
+    try {
+      final response = await _dio.post(
+        ApiEndpoints.login,
+        data: {'email': email.trim().toLowerCase(), 'password': password},
+      );
+      final auth = AuthResponse.fromJson(
+        ApiResponse.asMap(response.data),
+      );
+      if (auth.token.isEmpty) {
+        throw Exception('Login failed: no token received.');
+      }
+      await SecureStorageService.saveToken(auth.token);
+      return auth;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw Exception(data['message'].toString());
+      }
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw Exception(
+          'Server se connect nahi ho raha. Phone aur laptop same WiFi par hon aur backend chal raha ho.',
+        );
+      }
+      final status = e.response?.statusCode;
+      if (status != null) {
+        throw Exception('Login failed (server $status). Email ya password check karein.');
+      }
+      throw Exception(
+        'Login failed. API: ${AppConfig.apiBaseUrl}',
+      );
     }
-    await SecureStorageService.saveToken(auth.token);
-    return auth;
   }
 
   Future<void> logout() async {
@@ -62,8 +84,16 @@ class AuthRepository {
       return MockData.student;
     }
 
-    final response = await _dio.get(ApiEndpoints.me);
-    return StudentProfile.fromJson(ApiResponse.object(response.data));
+    try {
+      final response = await _dio.get(ApiEndpoints.me);
+      return StudentProfile.fromJson(ApiResponse.object(response.data));
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        await SecureStorageService.deleteToken();
+        return null;
+      }
+      rethrow;
+    }
   }
 
   Future<void> changePassword({
@@ -75,18 +105,41 @@ class AuthRepository {
       if (currentPassword != AppConfig.demoPassword) {
         throw Exception('Current password is incorrect.');
       }
-      if (newPassword.length < 6) {
-        throw Exception('New password must be at least 6 characters.');
+      if (newPassword.length < 5) {
+        throw Exception('New password must be at least 5 characters.');
+      }
+      if (currentPassword == newPassword) {
+        throw Exception('New password must be different from current password.');
       }
       return;
     }
 
-    await _dio.put(
-      ApiEndpoints.changePassword,
-      data: {
-        'oldPassword': currentPassword,
-        'newPassword': newPassword,
-      },
-    );
+    try {
+      final response = await _dio.put(
+        ApiEndpoints.changePassword,
+        data: {
+          'oldPassword': currentPassword,
+          'newPassword': newPassword,
+        },
+      );
+      final body = ApiResponse.asMap(response.data);
+      final newToken = ApiResponse.object(body)['token']?.toString() ??
+          body['token']?.toString();
+      if (newToken != null && newToken.isNotEmpty) {
+        await SecureStorageService.saveToken(newToken);
+      }
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['message'] != null) {
+        throw Exception(data['message'].toString());
+      }
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        throw Exception('Server se connect nahi ho raha. Internet ya WiFi check karein.');
+      }
+      throw Exception('Password change nahi ho saka. Dobara try karein.');
+    }
   }
 }

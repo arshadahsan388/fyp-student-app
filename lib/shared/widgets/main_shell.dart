@@ -3,17 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/config/app_config.dart';
+import '../../core/providers/portal_refresh.dart';
 import '../../core/theme/app_colors.dart';
-import '../../features/assignments/screens/assignments_screen.dart';
+import '../../core/theme/app_theme.dart';
+import '../../features/grades/screens/grades_screen.dart';
 import '../../features/courses/screens/courses_screen.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/schedule/screens/schedule_screen.dart';
+import 'campus_flow_brand_bar.dart';
 
 class MainShell extends ConsumerStatefulWidget {
-  const MainShell({super.key, required this.navigationShell});
+  const MainShell({super.key, required this.tabPath});
 
-  final StatefulNavigationShell navigationShell;
+  final String tabPath;
 
   @override
   ConsumerState<MainShell> createState() => _MainShellState();
@@ -23,172 +26,179 @@ class _MainShellState extends ConsumerState<MainShell> {
   static const _titles = [
     'Dashboard',
     'My Courses',
-    'Assignments',
+    'My Grades',
     'Schedule',
     'Profile',
   ];
 
   static const _icons = [
-    (Icons.home_outlined, Icons.home_rounded),
-    (Icons.menu_book_outlined, Icons.menu_book_rounded),
-    (Icons.assignment_outlined, Icons.assignment_rounded),
-    (Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-    (Icons.person_outline_rounded, Icons.person_rounded),
+    Icons.home_outlined,
+    Icons.menu_book_outlined,
+    Icons.grade_outlined,
+    Icons.calendar_month_outlined,
+    Icons.person_outline_rounded,
   ];
 
-  static const _labels = ['Home', 'Courses', 'Tasks', 'Schedule', 'Profile'];
+  static const _activeIcons = [
+    Icons.home_rounded,
+    Icons.menu_book_rounded,
+    Icons.grade_rounded,
+    Icons.calendar_month_rounded,
+    Icons.person_rounded,
+  ];
+
+  static const _labels = ['Home', 'Courses', 'Grades', 'Schedule', 'Profile'];
+
+  late final PageController _pageController;
+  int _currentIndex = 0;
+  bool _syncingFromRoute = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = portalTabIndexFromPath(widget.tabPath);
+    _pageController = PageController(initialPage: _currentIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final routeIndex = portalTabIndexFromPath(widget.tabPath);
+    if (routeIndex != _currentIndex) {
+      _syncingFromRoute = true;
+      _currentIndex = routeIndex;
+      _pageController.jumpToPage(routeIndex);
+      _syncingFromRoute = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onTabSelected(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+    context.go(portalTabPaths[index]);
+  }
+
+  void _onPageChanged(int index) {
+    if (_syncingFromRoute || index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    context.go(portalTabPaths[index]);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final index = widget.navigationShell.currentIndex;
-    final isHome = index == 0;
+    final isHome = _currentIndex == 0;
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: isHome
-          ? null
-          : AppBar(
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_titles[index]),
-                  Text(
-                    AppConfig.universityName,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                if (AppConfig.useMockData)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Center(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentSoft,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppColors.accent.withOpacity(0.25),
-                          ),
-                        ),
-                        child: const Text(
-                          'DEMO',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accent,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+      body: Column(
+        children: [
+          CampusFlowBrandBar(
+            compact: !isHome,
+            subtitle: isHome ? AppConfig.universityName : _titles[_currentIndex],
+          ),
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              onPageChanged: _onPageChanged,
+              physics: const BouncingScrollPhysics(),
+              children: const [
+                _KeepAliveTab(child: DashboardScreen()),
+                _KeepAliveTab(child: CoursesScreen()),
+                _KeepAliveTab(child: GradesScreen()),
+                _KeepAliveTab(child: ScheduleScreen()),
+                _KeepAliveTab(child: ProfileScreen()),
               ],
             ),
-      body: Container(
-        decoration: const BoxDecoration(gradient: AppColors.softBgGradient),
-        child: widget.navigationShell,
+          ),
+        ],
       ),
-      bottomNavigationBar: Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, bottomInset > 0 ? 8 : 14),
-        child: Container(
-          height: 64,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: AppColors.cardShadow(opacity: 0.08),
-            border: Border.all(color: AppColors.divider),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          border: Border(
+            top: BorderSide(color: Colors.black.withOpacity(0.06)),
           ),
-          child: Row(
-            children: List.generate(5, (i) {
-              final selected = i == index;
-              final icons = _icons[i];
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () => widget.navigationShell.goBranch(i),
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 6,
+        ),
+        padding: EdgeInsets.fromLTRB(0, 10, 0, bottomInset > 0 ? bottomInset : 20),
+        child: Row(
+          children: List.generate(5, (i) {
+            final selected = i == _currentIndex;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => _onTabSelected(i),
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primarySoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        selected ? _activeIcons[i] : _icons[i],
+                        size: 20,
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.textTertiary,
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? AppColors.primary.withOpacity(0.08)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
+                    const SizedBox(height: 4),
+                    Text(
+                      _labels[i],
+                      style: AppTheme.inter(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.textTertiary,
+                      ),
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          selected ? icons.$2 : icons.$1,
-                          size: 21,
-                          color: selected
-                              ? AppColors.primary
-                              : AppColors.textTertiary,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _labels[i],
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected
-                                ? AppColors.primary
-                                : AppColors.textTertiary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  ],
                 ),
-              );
-            }),
-          ),
+              ),
+            );
+          }),
         ),
       ),
     );
   }
 }
 
-class DashboardTab extends StatelessWidget {
-  const DashboardTab({super.key});
+class _KeepAliveTab extends StatefulWidget {
+  const _KeepAliveTab({required this.child});
+
+  final Widget child;
+
   @override
-  Widget build(BuildContext context) => const DashboardScreen();
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
 }
 
-class CoursesTab extends StatelessWidget {
-  const CoursesTab({super.key});
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
   @override
-  Widget build(BuildContext context) => const CoursesScreen();
-}
+  bool get wantKeepAlive => true;
 
-class AssignmentsTab extends StatelessWidget {
-  const AssignmentsTab({super.key});
   @override
-  Widget build(BuildContext context) => const AssignmentsScreen();
-}
-
-class ScheduleTab extends StatelessWidget {
-  const ScheduleTab({super.key});
-  @override
-  Widget build(BuildContext context) => const ScheduleScreen();
-}
-
-class ProfileTab extends StatelessWidget {
-  const ProfileTab({super.key});
-  @override
-  Widget build(BuildContext context) => const ProfileScreen();
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }

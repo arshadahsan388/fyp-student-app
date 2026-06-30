@@ -8,6 +8,7 @@ class StudentProfile {
     required this.semester,
     required this.program,
     this.avatarUrl,
+    this.cgpa,
   });
 
   final String id;
@@ -18,6 +19,7 @@ class StudentProfile {
   final String semester;
   final String program;
   final String? avatarUrl;
+  final double? cgpa;
 
   factory StudentProfile.fromJson(Map<String, dynamic> json) {
     final firstName = json['first_name']?.toString() ?? '';
@@ -46,6 +48,11 @@ class StudentProfile {
           json['batch_name']?.toString() ??
           '',
       avatarUrl: json['avatar_url']?.toString(),
+      cgpa: json['cgpa'] != null
+          ? (json['cgpa'] is num
+              ? (json['cgpa'] as num).toDouble()
+              : double.tryParse(json['cgpa'].toString()))
+          : null,
     );
   }
 }

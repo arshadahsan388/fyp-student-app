@@ -128,5 +128,5 @@ static const String apiBaseUrl = 'https://your-server.com/api';
 
 ## Student login (jab `student_accounts` table ban jaye)
 
-- Email: student ka university email
-- Default password: roll number ke **last 5 characters** (e.g. `BS-IT-001` → `T-001`)
+- **Username:** student ki university **email** (import file wali)
+- **Default password:** email mein jo digits hain unke **last 5** (e.g. `arshadahsan388@gmail.com` → `388`, `student12345@uni.edu` → `12345`)

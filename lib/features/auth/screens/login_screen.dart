@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_text_field.dart';
+import '../../../shared/widgets/campus_flow_logo.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -18,8 +19,12 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: AppConfig.demoEmail);
-  final _passwordController = TextEditingController(text: AppConfig.demoPassword);
+  final _emailController = TextEditingController(
+    text: AppConfig.useMockData ? AppConfig.demoEmail : '',
+  );
+  final _passwordController = TextEditingController(
+    text: AppConfig.useMockData ? AppConfig.demoPassword : '',
+  );
   bool _obscurePassword = true;
 
   @override
@@ -68,26 +73,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: Column(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.headerGradient,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primary.withOpacity(0.2),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.school_rounded,
-                        size: 32,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                    const CampusFlowLogo(width: 260),
+                    const SizedBox(height: 16),
                     Text(
                       AppConfig.appName,
                       style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -98,7 +85,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      AppConfig.universityName,
+                      AppConfig.appTagline,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 14,
@@ -107,7 +94,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Student Portal',
+                      AppConfig.universityName,
                       style: TextStyle(
                         color: AppColors.primary.withOpacity(0.7),
                         fontSize: 12,

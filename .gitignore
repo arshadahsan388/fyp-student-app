@@ -19,3 +19,8 @@ Thumbs.db
 
 # Flutter SDK (local)
 .flutter-sdk/
+
+# Release builds & signing secrets
+release/*.apk
+release/*.aab
+android/key.properties

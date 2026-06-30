@@ -25,7 +25,7 @@ class CourseDetailScreen extends ConsumerWidget {
       error: (e, _) => Scaffold(
         appBar: AppBar(title: const Text('Course Details')),
         body: ErrorView(
-          message: e.toString(),
+          message: e.toString().replaceFirst('Exception: ', ''),
           onRetry: () => ref.invalidate(courseDetailProvider(courseId)),
         ),
       ),
@@ -156,18 +156,100 @@ class _AttendanceTab extends StatelessWidget {
       return const EmptyState(
         icon: Icons.event_busy_outlined,
         title: 'No Attendance Records',
-        subtitle: 'Attendance data is not available for this course yet.',
+        subtitle: 'Is course ki abhi tak attendance mark nahi hui.',
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      itemCount: records.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final record = records[index];
-        return _AttendanceTile(record: record);
-      },
+    final present = records.where((r) => r.isPresent).length;
+    final absent = records.where((r) => r.isAbsent).length;
+    final late = records.where((r) => r.isLate).length;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      children: [
+        AppCard(
+          child: Row(
+            children: [
+              Expanded(
+                child: _AttendanceStat(
+                  label: 'Present',
+                  count: present,
+                  color: AppColors.success,
+                ),
+              ),
+              Expanded(
+                child: _AttendanceStat(
+                  label: 'Absent',
+                  count: absent,
+                  color: AppColors.error,
+                ),
+              ),
+              Expanded(
+                child: _AttendanceStat(
+                  label: 'Late',
+                  count: late,
+                  color: AppColors.warning,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'Day-by-day attendance',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+        ...records.map(
+          (record) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _AttendanceTile(record: record),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttendanceStat extends StatelessWidget {
+  const _AttendanceStat({
+    required this.label,
+    required this.count,
+    required this.color,
+  });
+
+  final String label;
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          '$count',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -179,7 +261,7 @@ class _AttendanceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (color, icon, label) = switch (record.status.toLowerCase()) {
+    final (color, icon, label) = switch (record.status) {
       'present' => (AppColors.success, Icons.check_circle, 'Present'),
       'absent' => (AppColors.error, Icons.cancel, 'Absent'),
       'late' => (AppColors.warning, Icons.schedule, 'Late'),

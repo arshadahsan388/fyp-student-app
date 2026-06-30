@@ -1,3 +1,4 @@
+import '../core/models/student_grade_model.dart';
 import '../core/models/assignment_model.dart';
 import '../core/models/course_model.dart';
 import '../core/models/schedule_model.dart';
@@ -342,6 +343,32 @@ class MockData {
       teacherName: 'Dr. Fatima Noor',
       courseCode: 'CS-303',
       postedAt: DateTime(2026, 6, 17, 10, 0),
+    ),
+  ];
+
+  static final studentGrades = <StudentGradeEntry>[
+    StudentGradeEntry(
+      courseAssignmentId: '1',
+      courseCode: 'CS-301',
+      courseTitle: 'Data Structures & Algorithms',
+      assessmentId: '1',
+      title: 'Midterm Exam',
+      type: 'Midterm',
+      score: 42,
+      maxScore: 50,
+      date: DateTime(2026, 5, 15),
+      feedback: 'Good work',
+    ),
+    StudentGradeEntry(
+      courseAssignmentId: '1',
+      courseCode: 'CS-301',
+      courseTitle: 'Data Structures & Algorithms',
+      assessmentId: '2',
+      title: 'Quiz 1',
+      type: 'Quiz',
+      score: 18,
+      maxScore: 20,
+      date: DateTime(2026, 4, 10),
     ),
   ];
 }
